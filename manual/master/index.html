@@ -7405,7 +7405,7 @@ float between 0.0 and 1.0. Defaults to 0.75 if not specified.</dd>
 <dt><tt class="docutils literal"><span class="pre">--sigmoid-slope</span></tt></dt>
 <dd>The slope of the sigmoid curve used for <tt class="docutils literal"><span class="pre">--sigmoid-upscaling</span></tt>, must be a
 float between 1.0 and 20.0. Defaults to 6.5 if not specified.</dd>
-<dt><tt class="docutils literal"><span class="pre">--interpolation</span></tt></dt>
+<dt><tt class="docutils literal"><span class="pre">--interpolation=&lt;no|yes|motion&gt;</span></tt></dt>
 <dd><p class="first">Reduce stuttering caused by mismatches in the video fps and display refresh
 rate (also known as judder).</p>
 <div class="admonition warning">
@@ -7416,6 +7416,9 @@ of the <tt class="docutils literal">display-</tt> modes, or it will be silently 
 <p>This essentially attempts to interpolate the missing frames by convoluting
 the video along the temporal axis. The filter used can be controlled using
 the <tt class="docutils literal"><span class="pre">--tscale</span></tt> setting.</p>
+<p>With <tt class="docutils literal">motion</tt>, the missing frames are interpolated along the motion
+estimated between two video frames instead. Where that is not possible, it
+falls back to <tt class="docutils literal">yes</tt>. (<tt class="docutils literal"><span class="pre">--vo=gpu-next</span></tt> only)</p>
 <p class="last">Enabling this at runtime may require setting <tt class="docutils literal"><span class="pre">--hwdec-extra-frames</span></tt>, as
 the hardware decoder's surface pool is sized at decoder initialization.</p>
 </dd>
@@ -7452,6 +7455,66 @@ this option makes dynamic updates of renderer settings slightly smoother at
 the cost of slightly higher latency in response to such changes. Defaults
 to on. (Only affects <tt class="docutils literal"><span class="pre">--vo=gpu-next</span></tt>, note that <tt class="docutils literal"><span class="pre">--vo=gpu</span></tt> always
 invalidates interpolated frames)</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-algo=&lt;gather|visualize&gt;</span></tt></dt>
+<dd><p class="first">The algorithm used by <tt class="docutils literal"><span class="pre">--interpolation=motion</span></tt> (default: gather).</p>
+<dl class="last docutils">
+<dt>gather</dt>
+<dd>Gather every pixel from both frames along the motion vectors estimated
+at its position.</dd>
+<dt>visualize</dt>
+<dd>Show the motion estimation as selected by <tt class="docutils literal"><span class="pre">--motion-visualize</span></tt>. For
+debugging.</dd>
+</dl>
+</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-visualize=&lt;flow|quality|occlusion&gt;</span></tt></dt>
+<dd><p class="first">What <tt class="docutils literal"><span class="pre">--motion-algo=visualize</span></tt> shows (default: flow).</p>
+<dl class="last docutils">
+<dt>flow</dt>
+<dd>The direction and length of the motion vectors, as colors.</dd>
+<dt>quality</dt>
+<dd>The quality of the motion estimation, averaged over each region of the
+picture.</dd>
+<dt>occlusion</dt>
+<dd>Where the motion vectors are of low quality, the forward ones in
+magenta and the backward ones in cyan.</dd>
+</dl>
+</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-strength=&lt;-1..1&gt;</span></tt></dt>
+<dd>How readily the estimated motion is trusted (default: 0). Where the
+quality of the estimation is too low for this value, the frames are
+blended instead. <tt class="docutils literal">1</tt> always interpolates along the motion, <tt class="docutils literal"><span class="pre">-1</span></tt> always
+blends.</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-trace-steps=&lt;0..16&gt;</span></tt></dt>
+<dd>How many steps the <tt class="docutils literal">gather</tt> algorithm follows the motion vectors from
+one position to the next (default: 3). This finds fast moving small
+objects and costs performance. <tt class="docutils literal">0</tt> disables it, odd numbers are
+recommended.</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-block-size-coarse=&lt;2..64&gt;</span></tt></dt>
+<dd>Side length in pixels of the blocks that the motion search of
+<tt class="docutils literal"><span class="pre">--interpolation=motion</span></tt> works on (default: 8). Has to be even. Smaller
+blocks follow finer detail and are slower.</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-block-size-fine=&lt;1..64&gt;</span></tt></dt>
+<dd>Side length in pixels of the squares that the motion vectors are refined
+to after the search (default: 1). The size that is used may be coarser,
+and is never above <tt class="docutils literal"><span class="pre">--motion-block-size-coarse</span></tt>.</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-pyramid-levels=&lt;auto|1..16&gt;</span></tt></dt>
+<dd>Number of resolutions the motion is searched at, each half the size of
+the one before, starting with the full one (default: auto). <tt class="docutils literal">auto</tt>
+derives it from the size of the video and <tt class="docutils literal"><span class="pre">--motion-block-size-coarse</span></tt>.</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-search-radius-coarse=&lt;0..32&gt;</span></tt>, <tt class="docutils literal"><span class="pre">--motion-search-radius-fine=&lt;0..32&gt;</span></tt></dt>
+<dd>Search radius of the motion search in pixels, at the smallest resolution
+(default: 4) and at all the others (default: 1). With a single resolution
+only the fine radius is used.</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-inpaint-threshold=&lt;0..1&gt;</span></tt></dt>
+<dd>Motion vectors whose quality is below this value are blended with those of
+higher quality around them (default: 0.35). <tt class="docutils literal">0</tt> disables this.</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-scale=&lt;0.5..1&gt;</span></tt></dt>
+<dd>Scale of the resolution the motion is estimated at (default: 1). Lower
+values are faster and less accurate.</dd>
+<dt><tt class="docutils literal"><span class="pre">--motion-quality-radius=&lt;0..1&gt;</span></tt></dt>
+<dd>Radius over which the quality of the motion estimation is averaged, as a
+fraction of the video height (default: 0.0625). <tt class="docutils literal">0</tt> disables the
+averaging, <tt class="docutils literal">1</tt> reduces it to a single quality for the whole picture.</dd>
 <dt><tt class="docutils literal"><span class="pre">--opengl-pbo</span></tt></dt>
 <dd>Enable use of PBOs. On some drivers this can be faster, especially if the
 source video size is huge (e.g. so called &quot;4K&quot; video). On other drivers it
@@ -15637,6 +15700,7 @@ execution times. Not implemented by all VOs.</p>
 <p>This is further subdivided into two frame types, <tt class="docutils literal"><span class="pre">vo-passes/fresh</span></tt> for
 fresh frames (which have to be uploaded, scaled, etc.) and
 <tt class="docutils literal"><span class="pre">vo-passes/redraw</span></tt> for redrawn frames (which only have to be re-painted).
+<tt class="docutils literal"><span class="pre">vo-passes/motion</span></tt> lists the passes of the motion estimation.
 The number of passes for any given subtype can change from frame to frame,
 and should not be relied upon.</p>
 <p>Each frame type has a number of further sub-properties. Replace <tt class="docutils literal">TYPE</tt>
