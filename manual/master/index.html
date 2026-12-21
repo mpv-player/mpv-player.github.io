@@ -8653,7 +8653,9 @@ though not the other way around.</p>
 <p><tt class="docutils literal"><span class="pre">--target-*</span></tt> options override the metadata in both modes.</p>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
-<p class="last">The ICC profile always takes precedence over any metadata.</p>
+<p class="last">The display ICC profile always takes precedence over any metadata.
+An ICC profile embedded in the file takes the place of its color tags
+(see <tt class="docutils literal"><span class="pre">--use-embedded-icc-profile</span></tt>).</p>
 </div>
 <div class="admonition note">
 <p class="first admonition-title">Note</p>
@@ -8912,7 +8914,8 @@ both source and target metadata is correct.</p>
 the standard sRGB piecewise transfer function.</p>
 <p><tt class="docutils literal">auto</tt> behaves like <tt class="docutils literal">both</tt>, with possible platform-specific adjustments
 to ensure a consistent appearance. Depending on the platform, the sRGB EOTF
-used by the system compositor may differ.</p>
+used by the system compositor may differ. With a display ICC profile that
+has the piecewise sRGB curve, sRGB input is linearized with that curve too.</p>
 <p class="last">The default is <tt class="docutils literal">auto</tt>. (Only for <tt class="docutils literal"><span class="pre">--vo=gpu-next</span></tt>)</p>
 </dd>
 <dt><tt class="docutils literal"><span class="pre">--tone-mapping=&lt;value&gt;</span></tt></dt>
@@ -9192,14 +9195,28 @@ values preserve their original chromaticity. Values above 1.0 increase the
 effect further at the risk of clipping highlights. Defaults to 0.3.
 (<tt class="docutils literal"><span class="pre">--vo=gpu-next</span></tt> only)</dd>
 <dt><tt class="docutils literal"><span class="pre">--use-embedded-icc-profile</span></tt></dt>
-<dd>Load the embedded ICC profile contained in media files such as PNG images.
-(Default: yes). Note that this option only works when also using a display
-ICC profile (<tt class="docutils literal"><span class="pre">--icc-profile</span></tt> or <tt class="docutils literal"><span class="pre">--icc-profile-auto</span></tt>), and also
-requires LittleCMS 2 support.</dd>
+<dd><p class="first">Use the ICC profile embedded in media files such as PNG images as their
+colorspace, in place of the color tags (Default: yes). Requires LittleCMS 2
+support.</p>
+<p class="last">With <tt class="docutils literal"><span class="pre">--vo=gpu</span></tt>, this only works when also using a display ICC profile
+(<tt class="docutils literal"><span class="pre">--icc-profile</span></tt> or <tt class="docutils literal"><span class="pre">--icc-profile-auto</span></tt>).</p>
+</dd>
 <dt><tt class="docutils literal"><span class="pre">--icc-profile=&lt;file&gt;</span></tt></dt>
-<dd>Load an ICC profile and use it to transform video RGB to screen output.
+<dd><p class="first">Load an ICC profile and use it to transform video RGB to screen output.
 Needs LittleCMS 2 support compiled in. This option overrides the
-<tt class="docutils literal"><span class="pre">--target-prim</span></tt>, <tt class="docutils literal"><span class="pre">--target-trc</span></tt> and <tt class="docutils literal"><span class="pre">--icc-profile-auto</span></tt> options.</dd>
+<tt class="docutils literal"><span class="pre">--target-prim</span></tt>, <tt class="docutils literal"><span class="pre">--target-trc</span></tt> and <tt class="docutils literal"><span class="pre">--icc-profile-auto</span></tt> options.</p>
+<div class="admonition note last">
+<p class="first admonition-title">Note</p>
+<p class="last">With a display ICC profile (this option or <tt class="docutils literal"><span class="pre">--icc-profile-auto</span></tt>) the
+output is in the colorspace of the display. A system that color manages
+the window converts it again, from the colorspace of the window (see
+<tt class="docutils literal"><span class="pre">--target-colorspace-hint</span></tt>). The colors are only right if that is the
+colorspace of the display, which mpv cannot ensure on every platform.
+Don't mix display ICC profiles with system color management, unless you
+know what you are doing and ensure that swapchain colorspace matches the
+display profile.</p>
+</div>
+</dd>
 <dt><tt class="docutils literal"><span class="pre">--icc-profile-auto</span></tt></dt>
 <dd><p class="first">Automatically select the ICC display profile currently specified by the
 display settings of the operating system.</p>
@@ -9251,7 +9268,7 @@ infinite. As a result, video may appear darker than intended. If this is
 the case, setting this option might help. This only affects BT.1886
 content. The default of <tt class="docutils literal">no</tt> means to use the profile values. The special
 value <tt class="docutils literal">inf</tt> causes the BT.1886 curve to be treated as a pure power gamma
-2.4 function.</dd>
+2.4 function. (Only for <tt class="docutils literal"><span class="pre">--vo=gpu</span></tt>)</dd>
 <dt><tt class="docutils literal"><span class="pre">--icc-use-luma</span></tt></dt>
 <dd>Use ICC profile luminance value. (Only for <tt class="docutils literal"><span class="pre">--vo=gpu-next</span></tt>)</dd>
 <dt><tt class="docutils literal"><span class="pre">--lut=&lt;file&gt;</span></tt></dt>
